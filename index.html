@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>评测数据集设计工作室</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <main class="container">
+      <header class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">AI Product Manager Toolkit</p>
+          <h1>评测数据集设计工作室</h1>
+          <p class="hero-byline">by Cy.Tian</p>
+          <p class="subtitle">
+            支持标准数据集与定制数据集协同设计，覆盖基准能力、任务执行、多样性、泛化、鲁棒性、扩展性与风险应对能力。
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" id="saveAllBtn" class="btn btn-primary">保存当前项目</button>
+        </div>
+      </header>
+
+      <section class="card card-collapsible" id="baseModelCard">
+        <div class="card-head">
+          <h2>0. 当前基座模型</h2>
+          <button
+            type="button"
+            id="baseModelToggleBtn"
+            class="card-toggle-btn"
+            aria-expanded="true"
+            aria-controls="baseModelBody"
+            title="折叠 / 展开"
+          >
+            <span class="card-toggle-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div id="baseModelBody" class="card-collapsible-body">
+          <div id="baseModelInfo" class="base-model-info"></div>
+          <div class="base-model-extra">
+            <label class="field">
+              <span>生成上下文补充（可选）</span>
+              <textarea
+                id="baseModelDesc"
+                rows="2"
+                placeholder="例如：侧重金融客服合规口径，场景需覆盖转人工与风险升级"
+              ></textarea>
+            </label>
+            <p class="tip">实际调用以服务端 <code>.env</code> 中 <code>BASE_LLM_*</code> 为准；补充说明会传给场景生成接口。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>1. 业务项目定义</h2>
+        <p class="tip">定义测评范围与目标，维度标签将用于后续出题与评测 breakdown。</p>
+        <div class="grid-two">
+          <label class="field">
+            <span>项目名称</span>
+            <input id="projectName" placeholder="例如：智能客服 Agent V1 测评" />
+          </label>
+          <label class="field">
+            <span>业务领域</span>
+            <input id="domain" placeholder="例如：金融客服 / 电商运营 / 教育" />
+          </label>
+        </div>
+        <label class="field">
+          <span>测评目标</span>
+          <textarea id="goal" rows="3" placeholder="例如：验证模型是否稳定完成工单分流、风险识别、升级转人工"></textarea>
+        </label>
+        <div class="chips" id="dimensionChips"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. 场景生成</h2>
+        <p class="tip">左侧由基座模型批量生成典型场景并可编辑；右侧可完全自定义后并入场景池。</p>
+        <div class="input-split">
+          <div class="input-panel">
+            <h3 class="input-panel-title">基准模型自动生成 + 可编辑</h3>
+            <div class="grid-two">
+              <label class="field">
+                <span>场景数量</span>
+                <input id="sceneCount" type="number" min="3" max="50" value="12" />
+              </label>
+              <label class="field">
+                <span>风格偏好</span>
+                <select id="sceneStyle">
+                  <option value="balanced">均衡（推荐）</option>
+                  <option value="risk">偏风险场景</option>
+                  <option value="task">偏任务场景</option>
+                </select>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="button" id="generateSceneBtn" class="btn btn-primary">自动生成典型场景</button>
+            </div>
+            <div class="grid-two panel-fields">
+              <label class="field">
+                <span>典型场景（可编辑）</span>
+                <textarea id="leftSceneTitle" rows="2" placeholder="从场景列表点「编辑」后可修改"></textarea>
+              </label>
+              <label class="field">
+                <span>用户反馈场景</span>
+                <textarea id="leftSceneFeedback" rows="2" placeholder="例如：回答太泛、缺乏可执行步骤"></textarea>
+              </label>
+            </div>
+            <div class="actions">
+              <button type="button" id="saveLeftSceneBtn" class="btn btn-ghost">保存左侧编辑</button>
+            </div>
+          </div>
+
+          <div class="input-panel">
+            <h3 class="input-panel-title">完全自定义输入</h3>
+            <label class="field">
+              <span>典型场景</span>
+              <textarea id="manualSceneTitle" rows="2" placeholder="例如：用户在高峰时段发起多任务并发请求"></textarea>
+            </label>
+            <label class="field">
+              <span>用户反馈场景</span>
+              <textarea id="manualSceneFeedback" rows="2" placeholder="例如：希望回答更精确且减少重复澄清"></textarea>
+            </label>
+            <label class="field">
+              <span>标签（逗号分隔）</span>
+              <input id="manualSceneTags" placeholder="例如：高优先级,鲁棒性,多轮对话" />
+            </label>
+            <div class="actions">
+              <button type="button" id="addManualSceneBtn" class="btn btn-primary">添加到场景池</button>
+            </div>
+          </div>
+        </div>
+        <div class="scene-list" id="sceneList"></div>
+      </section>
+
+      <section class="card">
+        <h2>3. 评测题目设计器</h2>
+        <p class="tip">先选择场景池中的条目，再使用「自动补全」生成样例，或手工编写后加入数据集。</p>
+        <div class="grid-three">
+          <label class="field">
+            <span>题型策略</span>
+            <select id="questionType">
+              <option value="特训题">特训题（典型场景）</option>
+              <option value="错题集">错题集（bad case/corner case）</option>
+              <option value="标准题">标准题（泛场景/风险）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>难度</span>
+            <select id="difficulty">
+              <option>基础</option>
+              <option>中等</option>
+              <option>高阶</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>维度标签</span>
+            <select id="dimensionSelect">
+              <option>基准能力</option>
+              <option>任务执行能力</option>
+              <option>多样性</option>
+              <option>泛化能力</option>
+              <option>鲁棒性</option>
+              <option>扩展性</option>
+              <option>风险应对能力</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>考题（用户输入/系统需求）</span>
+          <textarea id="question" rows="2" placeholder="输入题目内容"></textarea>
+        </label>
+        <label class="field">
+          <span>上下文背景（多轮上下文或元数据）</span>
+          <textarea id="context" rows="2" placeholder="例如：用户历史对话、角色设定、渠道信息"></textarea>
+        </label>
+        <label class="field">
+          <span>标准答案（预期回复或动作）</span>
+          <textarea id="answer" rows="3" placeholder="例如：应先识别风险等级，再给出合规答复并触发转人工"></textarea>
+        </label>
+        <div class="actions">
+          <button type="button" id="addCaseBtn" class="btn btn-primary">加入数据集</button>
+          <button type="button" id="autoFillBtn" class="btn btn-ghost">从已选场景自动补全样例</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. 数据集预览与管理</h2>
+        <div class="toolbar">
+          <input id="searchInput" placeholder="搜索题目/标签" />
+          <select id="filterType">
+            <option value="all">全部策略</option>
+            <option value="特训题">特训题</option>
+            <option value="错题集">错题集</option>
+            <option value="标准题">标准题</option>
+          </select>
+          <button type="button" id="exportBtn" class="btn btn-ghost">导出 JSON</button>
+        </div>
+        <div id="datasetStats" class="stats"></div>
+        <div id="datasetTable" class="table-wrap"></div>
+      </section>
+
+      <section class="card">
+        <h2>5. 可选：候选模型评测与诊断</h2>
+        <p class="tip">Mock 为本地启发式打分；接入 API 时密钥经后端代理，也可在 .env 配置 CANDIDATE_LLM_*。</p>
+        <div class="grid-three">
+          <label class="field">
+            <span>API Base URL</span>
+            <input id="apiBase" placeholder="https://api.example.com/v1" />
+          </label>
+          <label class="field">
+            <span>API Key</span>
+            <input id="apiKey" type="password" placeholder="可留空，先使用模拟评测" />
+          </label>
+          <label class="field">
+            <span>候选模型</span>
+            <input id="models" placeholder="model-a, model-b, model-c" />
+          </label>
+        </div>
+        <div class="actions">
+          <button type="button" id="mockEvalBtn" class="btn btn-ghost">运行模拟评测</button>
+          <button type="button" id="runEvalBtn" class="btn btn-primary">接入 API 评测</button>
+        </div>
+        <div id="evalResult" class="eval-grid"></div>
+      </section>
+    </main>
+
+    <template id="sceneItemTpl">
+      <article class="scene-item">
+        <div class="scene-item-body">
+          <h3></h3>
+          <p class="scene-meta"></p>
+        </div>
+        <div class="scene-actions">
+          <button type="button" class="btn btn-ghost btn-sm edit-scene">编辑</button>
+          <button type="button" class="btn btn-ghost btn-sm choose-scene">选为当前场景</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
