@@ -1,0 +1,7 @@
+.env
+.env.local
+.env.*.local
+records/
+projects/
+.DS_Store
+node_modules/
